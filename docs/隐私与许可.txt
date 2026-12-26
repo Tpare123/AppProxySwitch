@@ -1,0 +1,13 @@
+应用代理开关 v1.0.0 · Tpare123
+
+本地数据
+应用读取窗口、进程路径、TCP 连接、系统代理状态及 Clash 当前配置。偏好、程序路径、预设、自选代理组、配置位置及异常恢复记录保存在 %LOCALAPPDATA%\AppProxySwitch。卸载保留这些设置。本地恢复日志记录运行状态、时间、错误类别和连接数量。不要公开分享该目录、订阅、完整日志、地址或未遮挡的截图。
+
+网络请求
+启动预览不会自动检查更新。仅点击“检查更新”时向 api.github.com 查询该公开项目的最新正式版信息，不携带用户令牌、预设、应用列表或代理配置。链接通过默认浏览器打开。测速和接管中的可用性检查可能访问百度、Microsoft 或 Google gstatic。目标服务可看到请求及出口 IP。工具不含遥测或账号系统。
+
+许可
+项目原创部分采用 MIT 许可，见 LICENSE。Qt、PySide6、Shiboken 6.12.1 以动态库分发，适用 LGPL v3 等上游条款。允许替换相关动态库及为调试修改后的库进行逆向工程。许可文本及第三方声明在 licenses 目录。
+Qt 源码 https://download.qt.io/archive/qt/6.12/6.12.1/
+Qt for Python 源码 https://code.qt.io/cgit/pyside/pyside-setup.git/ （v6.12.1）
+GitHub 标志来自 primer/octicons，按 MIT 许可使用，仅用于项目链接。其他商标归各自所有。另含 Python、pywin32、PyYAML、psutil、PyInstaller 引导程序等第三方组件，保留原许可。Clash Verge Rev、Mihomo 及代理服务需另行准备。
