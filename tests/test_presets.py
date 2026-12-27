@@ -120,6 +120,88 @@ class Cases(unittest.TestCase):
         m.save()
         self.assertEqual([p['name'] for p in Presets(self.w.presets.path).items],['After'])
 
+    def test_overwrite_follows_original_even_if_other_preset_matches(self):
+        self.save_presets('A','AB')
+        w=self.w
+        self.assertFalse(w.overwrite_button.isEnabled())
+        w.tabs.setCurrentIndex(1)
+        self.app.processEvents()
+        w.toggle(w.rows[1],True)
+        w.sync_tabs()
+        self.assertIn('已修改',w.tabs.tabText(0))
+        self.assertEqual(w.tabs.currentIndex(),0)
+        original,other=w.presets.items
+        w.presets.commit([other,dict(original,name='Target')])
+        w.rebuild_tabs()
+        self.assertIn('Target',w.overwrite_button.toolTip())
+        with patch.object(QInputDialog,'getText') as ask,patch.object(QMessageBox,'question',return_value=QMessageBox.Yes) as confirm:
+            w.overwrite_button.click()
+        ask.assert_not_called()
+        self.assertIn('Target',confirm.call_args.args[2])
+        items=Presets(w.presets.path).items
+        self.assertEqual(items,[other,dict(original,name='Target',apps=self.p.selected())])
+        self.assertEqual(w.tabs.currentIndex(),2)
+        self.assertEqual([a.isChecked() for a in self.tray_items()],[False,True])
+        self.c.apply.assert_not_called()
+        self.c.disconnect.assert_not_called()
+
+    def test_overwrite_from_tray_decline_failure_and_deleted_target(self):
+        self.save_presets('A','A')
+        w=self.w
+        self.tray_items()[1].trigger()
+        w.all_off.click()
+        original=w.presets.items
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.No) as confirm:
+            w.overwrite_button.click()
+            self.assertIn(original[1]['name'],confirm.call_args.args[2])
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes),patch('presets.save_json',side_effect=OSError()),patch.object(QMessageBox,'warning') as warning:
+            w.overwrite_button.click()
+            warning.assert_called_once()
+        self.assertEqual(Presets(w.presets.path).items,original)
+        w.presets.commit(original[:1])
+        w.rebuild_tabs()
+        self.assertFalse(w.overwrite_button.isEnabled())
+
+    def test_overwrite_real_confirmation_defaults_to_no(self):
+        from PySide6.QtCore import QTimer
+        self.save_presets('A')
+        w=self.w
+        self.tray_items()[0].trigger()
+        w.toggle(w.rows[0],False)
+        w.toggle(w.rows[1],True)
+        saved=w.presets.path.read_bytes()
+        seen=[]
+        def dismiss():
+            box=self.app.activeModalWidget()
+            seen.append((box.text(),box.standardButton(box.defaultButton())))
+            box.reject()
+        QTimer.singleShot(0,dismiss)
+        w.overwrite_button.click()
+        self.assertEqual(len(seen),1)
+        self.assertEqual(seen[0][1],QMessageBox.No)
+        for text in ('P&0','新增  B','移除  A'):self.assertIn(text,seen[0][0])
+        self.assertEqual(saved,w.presets.path.read_bytes())
+
+    def test_overwrite_after_failed_live_switch_keeps_last_success(self):
+        self.save_presets('A','B')
+        w=self.w
+        self.tray_items()[0].trigger()
+        self.c.active=True
+        self.c.apply.side_effect=[RuntimeError('fail'),None]
+        w.tabs.setCurrentIndex(2)
+        self.app.processEvents();self.wait()
+        self.assertIn(w.presets.items[0]['name'],w.overwrite_button.toolTip())
+        self.c.apply.side_effect=None
+        w.all_off.click()
+        self.assertFalse(w.overwrite_button.isEnabled())
+        self.wait()
+        self.c.reset_mock()
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):
+            w.overwrite_button.click()
+        self.assertEqual(Presets(w.presets.path).items[0]['apps'],{})
+        self.c.apply.assert_not_called()
+        self.c.disconnect.assert_not_called()
+
     def test_no_partial_writes(self):
         with patch('preferences.save_json',side_effect=OSError('full')):self.w.all_on.click()
         self.assertFalse(self.p.selected())

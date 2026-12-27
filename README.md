@@ -6,7 +6,7 @@
 
 在 Windows 上为运行中的应用选择代理或直连。让编辑器走 Clash，让浏览器直连，切换工作场景时从托盘换一套预设。
 
-**Windows x64** · **v1.0.1** · [MIT](LICENSE) · 免费 · 中文界面
+**Windows x64** · **v1.0.2** · [MIT](LICENSE) · 免费 · 中文界面
 
 [下载最新安装包](https://github.com/Tpare123/AppProxySwitch/releases/latest) · [使用说明](docs/使用说明.md) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/Tpare123/AppProxySwitch/issues)
 
@@ -15,7 +15,7 @@
 ## 开始使用
 
 1. 准备 Windows 10 1809 及以上或 Windows 11 x64，另行安装 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)，使用 Mihomo、服务模式和 TUN 自动路由。先确认节点可用。**不提供节点或订阅。**
-2. 从 Releases 下载 `AppProxySwitch-1.0.1-win64-Setup.exe` 和 `SHA256SUMS.txt`。安装包未签名。在下载目录运行 `Get-FileHash .\AppProxySwitch-1.0.1-win64-Setup.exe -Algorithm SHA256` 并核对。摘要只能核对文件一致性。按当前用户安装，安装 Clash 服务可能需要管理员权限。
+2. 从 Releases 下载 `AppProxySwitch-1.0.2-win64-Setup.exe` 和 `SHA256SUMS.txt`。安装包未签名。在下载目录运行 `Get-FileHash .\AppProxySwitch-1.0.2-win64-Setup.exe -Algorithm SHA256` 并核对。摘要只能核对文件一致性。按当前用户安装，安装 Clash 服务可能需要管理员权限。
 3. 打开应用，核对环境和共用代理组。打开所需应用的开关，点击“开始接管”。**未选应用默认直连**。接管期间使用 TUN 和运行时路径规则，原订阅分流规则暂时不生效。切换可能中断连接。
 4. 在应用中发起请求，用“应用诊断”查看实际连接。用“一键恢复原状”结束接管。关窗口仅缩至托盘，要完全退出请选择“恢复并退出”。
 
@@ -25,6 +25,7 @@
 - **为什么切换后没有连接？** 请在应用中刷新，再检查。短连接和部分 UDP 流量可能无法归属。未匹配不能证明直连。重连需要另行确认。
 - **如何换节点？** 在 Clash 切换当前共用组的节点。在本工具里保存不同开关组合，托盘右键切换即可。
 - **遇到断网怎么办？** 先恢复原状，检查 Clash 服务和 TUN。异常退出会尝试恢复。若恢复失败，请启动原内核并重开工具。避免同时启用其他 VPN。
+- **怎样覆盖当前预设？** 在首页或托盘选中预设，调整开关后点击“覆盖当前预设”。核对名称和新增、移除的应用后确认。默认选“否”。想保留原版时，请点“保存当前”并取新名称。
 - **删除预设还要保存吗？** 确认删除后立即生效，取消或关闭窗口也不会恢复。其他编辑仍需保存。删除预设不会改变当前代理开关。
 - **如何更新？** 右上角 GitHub 图标 → 检查更新。只查询公开正式版，确认后转到发布页。先恢复并退出，再运行新安装包。升级和卸载保留偏好。
 

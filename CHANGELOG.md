@@ -1,3 +1,9 @@
+# v1.0.2
+
+首页新增“覆盖当前预设”。调整开关后仍记住从面板或托盘选中的预设，确认前展示预设名称和应用变化。默认取消，确认后保留预设名称和顺序。
+
+Overwrite the selected preset directly from the panel. Switch edits retain the original selection from the panel or tray. Review the target and changed apps before confirming. No is the default. The preset name and order are preserved.
+
 # v1.0.1
 
 确认删除预设后立即保存删除结果，并刷新首页和托盘。关闭管理窗口不会恢复已删除的预设。其他未保存的编辑和当前代理开关保持不变。写入失败时保留预设并提示。

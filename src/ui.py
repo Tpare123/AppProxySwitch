@@ -249,6 +249,8 @@ class MainWindow(QMainWindow):
         self.exit_button=QPushButton('恢复并退出');self.exit_button.setObjectName('restoreExit');self.exit_button.setToolTip('恢复接管前的设置，核验成功后退出程序');self.exit_button.clicked.connect(self.exit_app)
         actions.addWidget(self.start_button);actions.addWidget(self.restore_button);actions.addStretch();actions.addWidget(self.exit_button);layout.addLayout(actions)
         self.presets=Presets(prefs.path.parent/'presets.json')
+        self.preset_id=None
+        self.pending_preset=None
         preset_line=QHBoxLayout();preset_line.setSpacing(8)
         preset_line.addWidget(QLabel('预设'))
         self.tabs=QTabBar();self.tabs.setExpanding(False);self.tabs.setUsesScrollButtons(True)
@@ -258,8 +260,9 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(self.pick_tab)
         preset_line.addWidget(self.tabs,1)
         self.save_button=QPushButton('保存当前');self.save_button.setToolTip('保存当前开关组合。输入已有名称可确认更新该预设。')
+        self.overwrite_button=QPushButton('覆盖当前预设')
         self.manage_button=QPushButton('管理预设')
-        for b,fn in ((self.save_button,self.save_current),(self.manage_button,self.manage_presets)):
+        for b,fn in ((self.save_button,self.save_current),(self.overwrite_button,self.overwrite_current),(self.manage_button,self.manage_presets)):
             b.setStyleSheet('padding:6px 12px;');b.clicked.connect(fn);preset_line.addWidget(b)
         layout.addLayout(preset_line);self.rebuild_tabs()
         controls=QHBoxLayout();self.search=QLineEdit();self.search.setPlaceholderText('搜索应用名称或程序路径');self.search.textChanged.connect(self.render)
@@ -285,7 +288,6 @@ class MainWindow(QMainWindow):
         self.preset_heading.setEnabled(False)
         self.preset_end=menu.addSeparator()
         self.tray_items=[]
-        self.tray_target=None
         menu.aboutToShow.connect(self.refresh_tray_presets)
         self.restore_action=menu.addAction('一键恢复原状',self.restore)
         menu.addSeparator()
@@ -499,9 +501,9 @@ class MainWindow(QMainWindow):
                 elif kind=='group':self.message.setText('共用代理组已更新。节点选择仍由 Clash 管理。')
                 else:self.message.setText(f'规则已生效，已断开 {value or 0} 条该应用旧连接。')
                 if kind=='quit':self.dispose();QApplication.instance().quit();return
-            if kind=='switch' and self.tray_target:
-                target,self.tray_target=self.tray_target,None
-                self.finish_tray_preset(target,error)
+            if kind=='switch' and self.pending_preset:
+                target,self.pending_preset=self.pending_preset,None
+                self.selection_finished(*target,error=error)
         self.update_buttons();self.render()
 
     def update_buttons(self):
@@ -510,6 +512,7 @@ class MainWindow(QMainWindow):
         self.environment.setEnabled(not self.busy)
         self.diagnose_button.setEnabled(not self.busy and not self.diagnose_pending and not getattr(self.controller,'recovering',False))
         for b in (self.tabs,self.manage_button,self.save_button):b.setEnabled(not self.busy and not getattr(self.controller,'recovering',False))
+        self.overwrite_button.setEnabled(self.can_overwrite())
         self.restore_button.setEnabled(not self.busy and active)
         self.exit_button.setEnabled(not self.busy)
         self.restore_action.setEnabled(not self.busy and active)
@@ -584,13 +587,30 @@ class MainWindow(QMainWindow):
         self.tabs.blockSignals(False)
         self.sync_tabs()
 
+    def current_preset(self):
+        return next((p for p in self.presets.items if p['id']==self.preset_id),None)
+
+    def can_overwrite(self):
+        return bool(self.current_preset() and not self.presets.error and not self.busy
+                    and not self.quitting and not getattr(self.controller,'recovering',False))
+
     def sync_tabs(self):
+        # Changing a switch can match a different preset. Keep the editing target
+        # until the user successfully applies or saves another one.
         current=set(self.prefs.selected())
-        matches=[i for i,p in enumerate(self.presets.items,1) if set(p['apps'])==current]
-        i=self.tabs.currentIndex()
+        target=self.current_preset()
+        if target is None:
+            target=next((p for p in self.presets.items if set(p['apps'])==current),None)
+            self.preset_id=target['id'] if target else None
+        dirty=target is not None and set(target['apps'])!=current
+        index=self.presets.items.index(target)+1 if target and not dirty else 0
         self.tabs.blockSignals(True)
-        self.tabs.setCurrentIndex(i if i in matches else matches[0] if matches else 0)
+        self.tabs.setTabText(0,('已修改 · '+target['name'].replace('&','&&')) if dirty else '自定义')
+        self.tabs.setTabToolTip(0,('修改基于「'+target['name']+'」。点击原预设可重新载入。') if dirty else '点击“保存当前”可创建预设。')
+        self.tabs.setCurrentIndex(index)
         self.tabs.blockSignals(False)
+        self.overwrite_button.setEnabled(self.can_overwrite())
+        self.overwrite_button.setToolTip(('用当前开关组合覆盖「'+target['name']+'」') if target else '请先选择一个预设，或点击“保存当前”新建预设。')
 
     def can_pick_preset(self):
         return not (self.busy or self.quitting or getattr(self.controller,'recovering',False)
@@ -624,14 +644,14 @@ class MainWindow(QMainWindow):
         if p is None:return
         self.apply_preset(p,from_tray=True)
 
-    def finish_tray_preset(self,p,error=None):
+    def selection_finished(self,p,from_tray,error=None):
+        if not error:
+            self.preset_id=p.get('id')
+        self.sync_tabs()
+        if not from_tray:return
         if error:
             self.tray.showMessage('预设切换失败','请打开面板检查设置。',QSystemTrayIcon.Warning)
             return
-        # Different preset names can represent the same application selection.
-        self.tabs.blockSignals(True)
-        self.tabs.setCurrentIndex(self.presets.items.index(p)+1)
-        self.tabs.blockSignals(False)
         status='已应用' if self.controller.active else '已选择，接管后生效'
         self.tray.showMessage('应用代理开关',f'「{p["name"]}」{status}',QSystemTrayIcon.Information,2000)
 
@@ -647,8 +667,15 @@ class MainWindow(QMainWindow):
         selected=self.prefs.selected()
         name,ok=QInputDialog.getText(self,'保存当前预设',f'预设名称（{len(selected)} 个代理应用）\n输入已有名称可更新该预设。')
         if not ok:return
+        index=next((i for i,p in enumerate(self.presets.items) if p['name'].strip().casefold()==name.strip().casefold()),len(self.presets.items))
+        self.save_selection(selected,index,name)
+
+    def overwrite_current(self):
+        if not self.can_overwrite():return
+        self.save_selection(self.prefs.selected(),self.presets.items.index(self.current_preset()))
+
+    def save_selection(self,selected,index,name=None):
         items=list(self.presets.items)
-        index=next((i for i,p in enumerate(items) if p['name'].strip().casefold()==name.strip().casefold()),len(items))
         if index<len(items):
             old=items[index]
             labels=app_labels({**old['apps'],**selected})
@@ -656,17 +683,16 @@ class MainWindow(QMainWindow):
             for title,keys in [('新增',selected.keys()-old['apps'].keys()),('移除',old['apps'].keys()-selected.keys())]:
                 if keys:changes.append(title+'  '+'、'.join(sorted(labels[k] for k in keys)))
             summary='\n'.join(changes) or '应用选择相同，将刷新保存的路径。'
-            if QMessageBox.question(self,'更新已有预设',f'用当前选择更新「{old["name"]}」？\n\n{summary}',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+            if QMessageBox.question(self,'覆盖预设',f'用当前选择覆盖「{old["name"]}」？\n\n{summary}',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
             items[index]=dict(old,apps=selected)
         else:
             items.append(new_preset(name,selected))
         try:self.presets.commit(items)
         except Exception as exc:QMessageBox.warning(self,'无法保存',str(exc));return
+        self.preset_id=items[index]['id']
         self.rebuild_tabs()
-        self.tabs.blockSignals(True)
-        self.tabs.setCurrentIndex(index+1)
-        self.tabs.blockSignals(False)
-        self.message.setText('已保存预设。可在“管理预设”中编辑应用和排序。')
+        self.refresh_tray_presets()
+        self.message.setText('已保存预设「'+items[index]['name']+'」。')
 
     def manage_presets(self):
         if self.presets.error:QMessageBox.warning(self,'无法打开',self.presets.error);return
@@ -687,15 +713,15 @@ class MainWindow(QMainWindow):
         chosen=dict(p['apps'])
         for r in self.rows:
             if r['key'] in chosen:chosen[r['key']]=record(r)
-        self.change_selection(chosen,tray_target=p if from_tray else None)
+        self.change_selection(chosen,preset=(p,from_tray))
 
-    def change_selection(self,chosen,*,tray_target=None):
+    def change_selection(self,chosen,*,preset=None):
         if self.busy or getattr(self.controller,'recovering',False):self.sync_tabs();return
         before=self.prefs.data;after=self.prefs.with_selection(chosen)
         old=self.prefs.selected()
         if set(old)==set(chosen):
             self.sync_tabs()
-            if tray_target:self.finish_tray_preset(tray_target)
+            if preset:self.selection_finished(*preset)
             return
         if self.controller.active and codex_window_open(self.rows,old.keys()-chosen.keys()):
             if QMessageBox.question(self if self.isVisible() else None,'确认关闭 Codex 代理','此次操作会让 Codex 直连，可能导致当前会话断网。继续吗？',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
@@ -710,9 +736,9 @@ class MainWindow(QMainWindow):
                 self.message.setText(f'已选择 {len(chosen)} 个代理应用。点击“开始接管”后生效。')
             except Exception as exc:
                 self.message.setText('无法保存选择：'+str(exc))
-                if tray_target:self.finish_tray_preset(tray_target,exc)
+                if preset:self.selection_finished(*preset,error=exc)
             else:
-                if tray_target:self.finish_tray_preset(tray_target)
+                if preset:self.selection_finished(*preset)
             self.render();return
         rows=list(self.rows)
         previous=self.prefs.proxy_paths(rows,before);paths=self.prefs.proxy_paths(rows,after)
@@ -728,7 +754,7 @@ class MainWindow(QMainWindow):
                     self.controller.apply(previous)
                     self.controller.disconnect(changed)
                 raise
-        self.tray_target=tray_target
+        self.pending_preset=preset
         self.run('switch',apply)
 
     def toggle(self,row,checked):
