@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 from updates import API, WEB, Checker, parse_release, VERSION
 
 
-def sample(v='1.0.0'):
+def sample(v=VERSION):
     name = f'AppProxySwitch-{v}-win64-Setup.exe'
     return dict(tag_name='v'+v, draft=False, prerelease=False,
                 html_url=WEB+'/releases/tag/v'+v,
@@ -16,6 +16,7 @@ def sample(v='1.0.0'):
 
 class Updates(unittest.TestCase):
     def test_versions(self):
+        self.assertEqual(parse_release(sample(), '1.0.0').status, 'new')
         self.assertEqual(parse_release(sample(), '0.9.9').status, 'new')
         self.assertEqual(parse_release(sample(), '1.0.0-beta.8').status, 'new')
         self.assertEqual(parse_release(sample(VERSION)).status, 'current')

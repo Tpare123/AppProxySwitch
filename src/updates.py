@@ -8,7 +8,7 @@ import time
 from urllib.error import HTTPError
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 APP_ID = 'Tpare123.AppProxySwitch'
 AUTHOR = 'Tpare123'
 REPO = AUTHOR + '/AppProxySwitch'

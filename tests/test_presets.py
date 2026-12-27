@@ -58,6 +58,68 @@ class Cases(unittest.TestCase):
         m=PresetManager(w)
         with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):m.remove()
         m.save();self.assertEqual([x['name'] for x in w.presets.items],['工作'])
+    def test_delete_commits_only_saved_id_even_if_cancelled(self):
+        self.save_presets('A','B','C')
+        first,second,third=self.w.presets.items
+        self.p.set(self.w.rows[1],True)
+        self.c.active=True
+        self.w.rebuild_tabs()
+        self.tray_items()
+        m=PresetManager(self.w)
+        m.name.setText('')
+        m.capture()
+        m.shift(1)
+        m.create()
+        m.order.setCurrentRow(0)
+        self.assertEqual(m.current()['id'],second['id'])
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):
+            m.findChild(QPushButton,'danger').click()
+        self.assertEqual(Presets(self.w.presets.path).items,[first,third])
+        self.assertEqual(self.w.tabs.count(),3)
+        self.assertEqual(self.w.tabs.currentIndex(),0)
+        self.assertEqual([a.text() for a in self.w.tray_items],['P&&0','P&&2'])
+        self.assertEqual(len(m.drafts),3)
+        self.assertEqual(m.drafts[first['id']]['name'],'')
+        m.reject()
+        self.assertEqual(Presets(self.w.presets.path).items,[first,third])
+        self.assertEqual(set(self.p.selected()),{'B'})
+        self.c.apply.assert_not_called()
+        self.c.disconnect.assert_not_called()
+
+    def test_delete_decline_or_write_error_preserves_list(self):
+        self.save_presets('A')
+        m=PresetManager(self.w)
+        original=m.current()
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.No):
+            m.remove()
+        self.assertEqual(m.current(),original)
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes),patch.object(QMessageBox,'warning') as warn,patch('presets.save_json',side_effect=OSError('full')):
+            m.remove()
+            warn.assert_called_once()
+        self.assertEqual(m.current(),original)
+        self.assertEqual(self.w.presets.items,[original])
+        self.assertEqual(Presets(self.w.presets.path).items,[original])
+        self.assertEqual(self.w.tabs.count(),2)
+
+    def test_delete_draft_and_last_saved_preset(self):
+        self.save_presets('A')
+        m=PresetManager(self.w)
+        m.create()
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.Yes):
+            with patch('presets.save_json') as write:
+                m.remove()
+                write.assert_not_called()
+            m.remove()
+        self.assertTrue(self.w.presets.path.exists())
+        self.assertEqual(Presets(self.w.presets.path).items,[])
+        self.assertFalse(m.editor.isEnabled())
+        self.assertEqual(self.w.tabs.count(),1)
+        self.assertFalse(self.tray_items())
+        m.create()
+        m.name.setText('After')
+        m.save()
+        self.assertEqual([p['name'] for p in Presets(self.w.presets.path).items],['After'])
+
     def test_no_partial_writes(self):
         with patch('preferences.save_json',side_effect=OSError('full')):self.w.all_on.click()
         self.assertFalse(self.p.selected())

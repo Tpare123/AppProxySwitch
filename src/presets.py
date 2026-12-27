@@ -122,7 +122,7 @@ class PresetManager(QDialog):
         ''')
         root=QVBoxLayout(self);root.setContentsMargins(18,16,18,16);root.setSpacing(10)
         title=QLabel('管理预设');title.setStyleSheet('font-size:21px;font-weight:600;');root.addWidget(title)
-        note=QLabel('拖动左侧六点手柄调整主界面顺序。保存后，在主界面点击预设即可切换。');note.setObjectName('detail');note.setWordWrap(True);root.addWidget(note)
+        note=QLabel('拖动左侧手柄调整顺序。删除确认后立即生效，其他更改请点击“保存更改”。');note.setObjectName('detail');note.setWordWrap(True);root.addWidget(note)
         body=QHBoxLayout();root.addLayout(body,1);left=QVBoxLayout();body.addLayout(left,2)
         self.order=OrderList();self.order.setIconSize(QSize(18,22));left.addWidget(self.order)
         self.order.currentItemChanged.connect(self.load)
@@ -212,8 +212,24 @@ class PresetManager(QDialog):
 
     def remove(self):
         p=self.current()
-        if p and QMessageBox.question(self,'删除预设',f"删除“{p['name']}”？保存更改后生效。",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:
-            self.order.takeItem(self.order.currentRow());del self.drafts[p['id']];self.load()
+        if not p:return
+        saved=next((item for item in self.store.items if item['id']==p['id']),None)
+        name=saved['name'] if saved else p['name'] or '未命名'
+        prompt=f'确定删除预设“{name}”吗？\n删除后立即生效，无法通过“取消”恢复。'
+        if QMessageBox.question(self,'删除预设',prompt,QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
+            return
+        if saved:
+            # Delete by ID from the committed list, never from the other drafts.
+            try:
+                self.store.commit([item for item in self.store.items if item['id']!=p['id']])
+            except Exception as exc:
+                QMessageBox.warning(self,'无法删除',f'预设已保留。请检查文件写入权限和磁盘空间。\n{exc}')
+                return
+            self.window.rebuild_tabs()
+            self.window.refresh_tray_presets()
+        self.order.takeItem(self.order.currentRow())
+        del self.drafts[p['id']]
+        self.load()
 
     def save(self):
         try:self.store.commit([self.drafts[self.order.item(i).data(Qt.UserRole)] for i in range(self.order.count())])

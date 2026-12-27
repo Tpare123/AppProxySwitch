@@ -1,9 +1,9 @@
 ﻿[Setup]
 AppId={{F92AA68A-8E9F-4ED2-A70C-577D3C5FA711}
 AppName=应用代理开关
-AppVersion=1.0.0
-AppVerName=应用代理开关 v1.0.0
-VersionInfoVersion=1.0.0.9
+AppVersion=1.0.1
+AppVerName=应用代理开关 v1.0.1
+VersionInfoVersion=1.0.1.0
 DefaultDirName={localappdata}\Programs\AppProxySwitch
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -12,7 +12,7 @@ MinVersion=10.0.17763
 SetupIconFile=..\assets\app.ico
 UninstallDisplayIcon={app}\AppProxySwitch.exe
 OutputDir=..\out
-OutputBaseFilename=AppProxySwitch-1.0.0-win64-Setup
+OutputBaseFilename=AppProxySwitch-1.0.1-win64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 DisableProgramGroupPage=yes
