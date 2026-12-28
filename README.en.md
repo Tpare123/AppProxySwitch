@@ -8,6 +8,10 @@ AppProxySwitch lists running apps and lets you save combinations of switches as 
 
 **Windows 10/11 x64** · [v1.0.3](https://github.com/Tpare123/AppProxySwitch/releases/tag/v1.0.3) · [MIT](LICENSE) · Free and open source · Chinese UI · English walkthrough below
 
+<img src="docs/app-presets.gif" width="830" alt="Enable Edge alongside Codex, save the Coding + research preset, then switch back to Coding from the tray menu.">
+
+**14-second demo** · Recorded in v1.0.3 preview mode with sample app data. Switching presets saves your selection. Routing changes only after you click 开始接管 (start routing). [Full static view (v1.0.2)](docs/preview.png)
+
 > **Check the routing model first.** You need Clash Verge Rev, Mihomo, working TUN routing and your own proxy service. While active, AppProxySwitch temporarily replaces the subscription’s routing rules. Selected apps share one proxy group. Unmatched traffic defaults to DIRECT.
 
 ## Two presets for the same workday
@@ -21,10 +25,6 @@ These are example presets you can create. The table shows how new connections sh
 | Restore original routing | Back to Clash | Back to Clash | Back to Clash |
 
 The last row ends the session. Turning Edge off keeps the session active and requests direct routing for Edge. Restoring a previous Clash global configuration could put Edge back on the proxy.
-
-<img src="docs/preview.png" width="760" alt="Preview of a Work preset. Only Example Editor is selected. The browser and music app are set to direct. Routing is still unchanged.">
-
-*Illustrative apps in the v1.0.2 UI. The status banner shows preview mode. The switches have no effect on traffic yet.*
 
 ## Why add another tool to Clash?
 

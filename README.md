@@ -8,6 +8,10 @@
 
 **Windows 10/11 x64** · [v1.0.3](https://github.com/Tpare123/AppProxySwitch/releases/tag/v1.0.3) · [MIT](LICENSE) · 免费开源 · 中文界面
 
+<img src="docs/app-presets.gif" width="830" alt="从「只写代码」预设开始，勾选 Microsoft Edge 并保存为「边写边查」，再从托盘菜单切回仅选中 Codex 的预设。">
+
+**14 秒操作演示** · v1.0.3 预览模式实录，使用虚构应用数据。切换预设只保存选择，点击「开始接管」后才改变分流。[查看静态全图（v1.0.2）](docs/preview.png)
+
 > **先看是否适合你。** 接管需要 Mihomo 和 TUN。勾选的应用共用一个代理组，其余默认直连。接管期间，应用规则临时取代订阅里的分流规则。工具不提供节点或订阅。
 
 Per-app proxy switches for Windows and Clash Verge Rev. Use tray presets for process routing, inspect live connections and restore your normal rules when you finish. [English guide →](README.en.md)
@@ -23,10 +27,6 @@ Per-app proxy switches for Windows and Clash Verge Rev. Use tray presets for pro
 | 一键恢复原状 | 交回 Clash | 交回 Clash | 交回 Clash |
 
 **前两行是接管后的目标路线**。最后一行是退出接管的操作。比如原来 Clash 处于全局模式，恢复后 Edge 可能重新走代理。**关掉 Edge 开关和结束接管是两件事。**
-
-<img src="docs/preview.png" width="760" alt="应用代理开关的预览界面。工作预设只选中示例编辑器，示例浏览器和音乐应用直连。顶部显示尚未接管。">
-
-*v1.0.2 界面，使用虚构应用演示。图中尚未接管，开关只是已保存的选择。*
 
 ## 已经有 Clash，为什么还要装它？
 
