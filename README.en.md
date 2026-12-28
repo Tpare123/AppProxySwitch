@@ -6,7 +6,7 @@
 
 Choose which running Windows apps use Clash. Route an editor through a proxy while keeping your browser direct, then switch presets from the tray.
 
-**Windows x64** · **v1.0.2** · [MIT](LICENSE) · Free · Chinese UI
+**Windows x64** · **v1.0.3** · [MIT](LICENSE) · Free · Chinese UI
 
 [Latest Windows release](https://github.com/Tpare123/AppProxySwitch/releases/latest) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/Tpare123/AppProxySwitch/issues)
 
@@ -15,7 +15,7 @@ Choose which running Windows apps use Clash. Route an editor through a proxy whi
 ## Quick start
 
 1. Use Windows 10 1809 or later or Windows 11 x64. Install [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) separately with Mihomo, service mode and TUN auto-routing. Verify your own proxy first. No proxy service or subscription is included.
-2. Download `AppProxySwitch-1.0.2-win64-Setup.exe` and `SHA256SUMS.txt`. The installer is unsigned. Compare `Get-FileHash .\AppProxySwitch-1.0.2-win64-Setup.exe -Algorithm SHA256` with the published hash. A match verifies file consistency only. Installation is per-user. Installing the Clash service may require administrator rights.
+2. Download `AppProxySwitch-1.0.3-win64-Setup.exe` and `SHA256SUMS.txt`. The installer is unsigned. Compare `Get-FileHash .\AppProxySwitch-1.0.3-win64-Setup.exe -Algorithm SHA256` with the published hash. A match verifies file consistency only. Installation is per-user. Installing the Clash service may require administrator rights.
 3. Check the environment and shared group, enable the apps you want and click **开始接管**. TUN and process-path rules temporarily replace subscription routing. **Unselected apps default to direct.** Changing rules can interrupt connections.
 4. Trigger a request and open **应用诊断** to inspect live connections. **一键恢复原状** restores routing. Closing the window keeps the app in the tray. Choose **恢复并退出** to restore and exit.
 
@@ -39,3 +39,7 @@ Preferences, executable paths and recovery records stay in the local AppProxySwi
 Created and maintained by **Tpare123** with assistance from OpenAI Codex. Thanks to Clash Verge Rev, Mihomo, Qt and Python. [MIT](LICENSE) · [Third-party licenses](licenses/) · [GitHub mark](https://github.com/primer/octicons/blob/29e4a4b83fd280f6bb05ac903e5ea36aa80001b7/icons/mark-github-24.svg).
 
 Stars, [issues](https://github.com/Tpare123/AppProxySwitch/issues) and pull requests with tests are welcome.
+
+## Data location
+
+Use 环境检查 → 数据位置 to open, change or reset the data folder. A fresh private folder is created beside the executable on a writable non-system fixed drive, otherwise on another fixed data drive or finally in LocalAppData. Verified migration exits the app and keeps the original. Reopen to use the new copy. Older versions read the old copy. Keep location.json and the temporary takeover journal recovery.json in %LOCALAPPDATA%\AppProxySwitch for recovery and installer checks.

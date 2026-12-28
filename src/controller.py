@@ -34,9 +34,9 @@ def rule_layout_matches(configured,actual):
     return True
 
 class Controller:
-    def __init__(self, source, state_dir, api, *, recovery_only=False):
+    def __init__(self, source, state_dir, api, *, recovery_only=False, journal_dir=None):
         self.source=Path(source);self.state_dir=Path(state_dir);self.api=api
-        self.journal=self.state_dir/'recovery.json'
+        self.journal=(journal_dir or self.state_dir)/'recovery.json'
         self._restoring=False
         self.paths=[];self.expected=None;self.group=None;self.lock=threading.RLock()
         self.routing_file=self.state_dir/'routing.json'

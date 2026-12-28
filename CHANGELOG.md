@@ -1,3 +1,8 @@
+# v1.0.3
+
+- 用户数据优先存入非系统盘程序目录。环境检查中可打开、迁移或恢复默认位置。保留旧数据和独立应急恢复记录。
+- Per-user storage with verified migration, folder selection and a separate recovery journal.
+
 # v1.0.2
 
 首页新增“覆盖当前预设”。调整开关后仍记住从面板或托盘选中的预设，确认前展示预设名称和应用变化。默认取消，确认后保留预设名称和顺序。

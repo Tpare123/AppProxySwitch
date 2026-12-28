@@ -4,6 +4,7 @@ import time
 import subprocess
 from pathlib import Path
 import psutil
+import storage
 import win32event
 import win32api
 from clash_api import ClashAPI
@@ -13,11 +14,11 @@ MUTEX='Local\\CodexAppProxySwitch.Main.v1'
 
 def paths():
     source=Path(os.environ['APPDATA'])/'io.github.clash-verge-rev.clash-verge-rev'/'clash-verge.yaml'
-    state=Path(os.environ['LOCALAPPDATA'])/'AppProxySwitch'
+    state=storage.current()
     from safety import candidates,discover
     import json
     override=state/'source.json'
-    journal=state/'recovery.json'
+    journal=storage.anchor()/'recovery.json'
     if journal.exists():
         recorded=json.loads(journal.read_text(encoding='utf8')).get('source')
         if recorded:return Path(recorded),state
@@ -59,10 +60,13 @@ def guardian(pid,created,source_override=None,state_override=None,pipe_name=None
     handle=win32event.CreateMutex(None,False,MUTEX)
     if win32event.WaitForSingleObject(handle,3000) not in (0,128):return
     try:
-        state=Path(state_override) if state_override else Path(os.environ['LOCALAPPDATA'])/'AppProxySwitch'
-        if not (state/'recovery.json').is_file():return
-        source=Path(source_override) if source_override else paths()[0]
-        c=Controller(source,state,ClashAPI(pipe_name),recovery_only=True)
+        root=Path(state_override) if state_override else storage.anchor()
+        if not (root/'recovery.json').is_file():return
+        try:state=root if state_override else storage.current()
+        except (OSError,ValueError):state=root
+        import json
+        source=Path(source_override or json.loads((root/'recovery.json').read_text(encoding='utf8')).get('source') or paths()[0])
+        c=Controller(source,state,ClashAPI(pipe_name),recovery_only=True,journal_dir=root)
         c.log_status('guardian-recovery')
         while c.active:
             try:c.restore()
@@ -84,23 +88,23 @@ def main():
     if win32event.WaitForSingleObject(handle,0) not in (0,128):
         QMessageBox.information(None,'应用代理开关','程序已在运行或正在恢复，请从系统托盘打开。');return
     try:source,state=paths()
-    except (ValueError,OSError):
-        QMessageBox.critical(None,'设置读取失败','请检查本地 AppProxySwitch 配置和恢复记录，当前网络未修改。');return
+    except (ValueError,OSError) as exc:
+        QMessageBox.critical(None,'设置读取失败',f'请检查数据目录和恢复记录。当前网络未修改。\n{exc}');return
     smoke=len(sys.argv)>2 and sys.argv[1]=='--smoke-test'
-    if smoke and (state/'recovery.json').exists():
+    if smoke and (storage.anchor()/'recovery.json').exists():
         raise RuntimeError('Smoke test requires no active takeover')
     cmd=[sys.executable]
     if not getattr(sys,'frozen',False):cmd.append(str(Path(__file__).resolve()))
     cmd+=['--guardian',str(os.getpid()),str(psutil.Process().create_time())]
     # Recovery must still run if unrelated panel preferences fail to load.
-    guard=RecoveryGuard(cmd,Controller(source,state,None,recovery_only=True))
+    guard=RecoveryGuard(cmd,Controller(source,state,None,recovery_only=True,journal_dir=storage.anchor()))
     guard.ensure()
     try:
         prefs=Preferences(state/'preferences.json')
     except Exception:
         QMessageBox.critical(None,'无法读取设置','偏好设置文件无法读取，请保留备份后检查：'+str(state));return
     try:
-        controller=Controller(source,state,ClashAPI())
+        controller=Controller(source,state,ClashAPI(),journal_dir=storage.anchor())
         window=MainWindow(controller,prefs,guard_check=guard.ensure)
     except Exception:
         QMessageBox.critical(None,'启动失败','请检查本地设置和恢复记录：'+str(state));return

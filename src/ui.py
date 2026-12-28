@@ -377,10 +377,12 @@ class MainWindow(QMainWindow):
         dialog.setTextFormat(Qt.TextFormat.PlainText)
         dialog.setText(self.env_text)
         dialog.setInformativeText('配置文件：'+str(self.controller.source)+'\n\n接管后每 10 秒检查国内外连通性。持续失败将尝试恢复。\n\n本程序使用 Qt / PySide6（LGPLv3），许可与隐私说明见程序目录。')
+        location=dialog.addButton('数据位置',QMessageBox.ButtonRole.ActionRole)
         choose=dialog.addButton('选择配置',QMessageBox.ButtonRole.ActionRole)
         choose.setEnabled(not self.controller.active and not self.busy)
         refresh=dialog.addButton('重新检查',QMessageBox.ButtonRole.AcceptRole)
         dialog.addButton('关闭',QMessageBox.ButtonRole.RejectRole);dialog.exec()
+        if dialog.clickedButton()==location:self.show_storage()
         if dialog.clickedButton()==choose and not self.controller.active:
             file,_=QFileDialog.getOpenFileName(self,'选择 Clash 生成的配置文件',str(self.controller.source.parent),'Clash 配置 (clash-verge.yaml)')
             if not file:return
@@ -388,6 +390,47 @@ class MainWindow(QMainWindow):
             except Exception as exc:self.message.setText(str(exc));return
             self.ready=False;self.update_buttons()
         if dialog.clickedButton() in (choose,refresh):self.poll()
+
+    def show_storage(self):
+        import storage
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        old=self.controller.state_dir
+        box=QMessageBox(self)
+        box.setWindowTitle('数据位置')
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(f'当前目录\n{old}')
+        box.setInformativeText('偏好、预设和诊断日志保存在此。更改位置会复制数据并退出，原件保留。请先结束接管。')
+        show=box.addButton('打开目录',QMessageBox.ButtonRole.ActionRole)
+        change=box.addButton('更改位置…',QMessageBox.ButtonRole.ActionRole)
+        reset=box.addButton('恢复默认位置',QMessageBox.ButtonRole.ActionRole)
+        for button in (change,reset):button.setEnabled(not self.busy and not self.controller.active)
+        box.addButton('关闭',QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        action=box.clickedButton()
+        if action==show:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(old)))
+            return
+        if action not in (change,reset):return
+        base=None
+        if action==change:
+            folder=QFileDialog.getExistingDirectory(self,'选择存放“用户数据”的文件夹',str(old.parent))
+            if not folder:return
+            base=Path(folder).resolve()
+            if base==old or old in base.parents:
+                QMessageBox.warning(self,'无法迁移','请选择当前数据目录以外的位置。')
+                return
+        if QMessageBox.question(self,'确认迁移',f'复制到 {base or "默认位置（优先程序目录）"} 下的新“用户数据”文件夹并退出？\n下次启动使用新位置，原目录保留。',QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if self.busy or self.controller.active or self.quitting:return
+        try:
+            if base:storage.migrate(old,base)
+            else:storage.use_default(old)
+        except OSError as exc:
+            QMessageBox.warning(self,'迁移失败',f'仍使用原目录。\n{exc}')
+            return
+        self.quitting=True
+        self.dispose()
+        QApplication.instance().quit()
 
     def check_guard(self):
         if not self.guard_check or self.quitting:return
